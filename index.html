@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build: 20261118-sheet-v149 -->
+<!-- build: 20261214-sheet-v150 -->
 <script type="application/json" id="cowork-artifact-meta">
 {
   "name": "Ls Pmx Master",
@@ -3011,6 +3011,8 @@ function bseaMerge(kind, base, ov) {
   const fields = kind === 'cargo' ? BSEA_OVERLAY_C : BSEA_OVERLAY_V;
   const m = { ...base, __bseaOv: ov.id };
   for (const f of fields) if (ov[f] !== null && ov[f] !== undefined) m[f] = ov[f];
+  // v150 (14 dic 2026, caso XIN YU / LDC): la data di update e' la PIU' RECENTE tra foglio e velo, non sempre quella del velo
+  if (base.update_date && (!ov.update_date || String(base.update_date) > String(ov.update_date))) m.update_date = base.update_date;
   return m;
 }
 // true = questa riga bsea_only e' un velo (non una riga propria): ha bsea_of, oppure (senza colonna) esiste l'originale con la stessa chiave
@@ -11455,7 +11457,7 @@ if (AUTO_INBOX_FRAME) {
 // v72: una scheda lasciata aperta per giorni resta sulla versione vecchia (regole Inbox diverse). Ogni 5 min controlla il marker
 // di build: se ne e' uscita una nuova, ricarica da sola quando non si sta scrivendo (altrimenti avvisa).
 (function buildWatch() {
-  const cur = 'BUILD_MARKER: 20261118-sheet-v149'.slice(14);   // aggiornare insieme al commento <!-- build: … --> a ogni deploy
+  const cur = 'BUILD_MARKER: 20261214-sheet-v150'.slice(14);   // aggiornare insieme al commento <!-- build: … --> a ogni deploy
   let warned = false;
   const check = async () => {
     try {
