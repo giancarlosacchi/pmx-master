@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build: 20261214-sheet-v150 -->
+<!-- build: 20261215-sheet-v151 -->
 <script type="application/json" id="cowork-artifact-meta">
 {
   "name": "Ls Pmx Master",
@@ -5364,7 +5364,9 @@ function bucketFor(d) {
 function bucketSort(a, b) {
   if (a === 'NO LAYCAN') return 1; if (b === 'NO LAYCAN') return -1;
   const [ha, ma] = a.split(' '); const [hb, mb] = b.split(' ');
-  const mi = MONTHS.indexOf(ma) - MONTHS.indexOf(mb);
+  // v151: senza anno nel nome, i mesi piu' di 5 mesi indietro rispetto a oggi sono dell'anno prossimo (DEC prima di JAN a dicembre)
+  const cur = new Date().getUTCMonth(); const rel = m => { let i = MONTHS.indexOf(m) - cur; if (i < -5) i += 12; return i; };
+  const mi = rel(ma) - rel(mb);
   if (mi !== 0) return mi;
   return (ha === '1H' ? 0 : 1) - (hb === '1H' ? 0 : 1);
 }
@@ -6002,9 +6004,10 @@ function renderMasterTable(rows, cbCols, basin) {
   for (const area of ordered) {
     byArea[area].sort(cmpVessel);
     html.push(`<tr class="section-area ${areaClass(area)}"><td colspan="${colspan}">${esc(area)}<span class="area-count">${byArea[area].length}</span></td></tr>`);
-    const buckets = {};
-    for (const v of byArea[area]) (buckets[bucketFor(v.open_from)] ??= []).push(v);
-    for (const k of Object.keys(buckets).sort(bucketSort)) {
+    const buckets = {}, bucketMin = {};
+    for (const v of byArea[area]) { const k = bucketFor(v.open_from); (buckets[k] ??= []).push(v); const d = String(v.open_from || '9999'); if (!bucketMin[k] || d < bucketMin[k]) bucketMin[k] = d; }
+    // v151 (15 dic 2026, Giancarlo): i blocchi 1H/2H in ordine di DATA vera (anno compreso): prima 2H DEC, poi 1H JAN… (prima JAN finiva davanti a DEC)
+    for (const k of Object.keys(buckets).sort((a, b) => (a === 'NO LAYCAN') - (b === 'NO LAYCAN') || String(bucketMin[a]).localeCompare(String(bucketMin[b])))) {
       buckets[k].sort(cmpVessel);
       if (area === 'ECSA') html.push(`<tr class="section-half ${areaClass(area)}"><td colspan="${colspan}">${esc(k)}<span class="half-count">(&thinsp;${buckets[k].length}&thinsp;)</span></td></tr>`);
       for (const v of buckets[k]) html.push(renderVesselRow(v, cbCols));
@@ -11457,7 +11460,7 @@ if (AUTO_INBOX_FRAME) {
 // v72: una scheda lasciata aperta per giorni resta sulla versione vecchia (regole Inbox diverse). Ogni 5 min controlla il marker
 // di build: se ne e' uscita una nuova, ricarica da sola quando non si sta scrivendo (altrimenti avvisa).
 (function buildWatch() {
-  const cur = 'BUILD_MARKER: 20261214-sheet-v150'.slice(14);   // aggiornare insieme al commento <!-- build: … --> a ogni deploy
+  const cur = 'BUILD_MARKER: 20261215-sheet-v151'.slice(14);   // aggiornare insieme al commento <!-- build: … --> a ogni deploy
   let warned = false;
   const check = async () => {
     try {
